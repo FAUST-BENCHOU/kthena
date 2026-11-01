@@ -22,6 +22,7 @@ const (
 	EngineVLLM        = "vllm"
 	EngineSGLang      = "sglang"
 	EngineTensorRTLLM = "tensorrtllm"
+	EngineTriton      = "triton"
 )
 
 type TokenizeInputType string

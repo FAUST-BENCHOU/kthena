@@ -189,6 +189,8 @@ func normalizeEngine(engine string) (string, error) {
 		return EngineVLLM, nil
 	case EngineTensorRTLLM:
 		return EngineTensorRTLLM, nil
+	case EngineTriton:
+		return EngineTriton, nil
 	case "":
 		return "", ErrInvalidConfig{Message: "empty engine string"}
 	default:

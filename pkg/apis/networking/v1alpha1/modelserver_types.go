@@ -72,7 +72,7 @@ type ModelServerSpec struct {
 
 // InferenceEngine defines the inference framework used by the modelServer to serve LLM requests.
 //
-// +kubebuilder:validation:Enum=vLLM;SGLang;TensorRTLLM
+// +kubebuilder:validation:Enum=vLLM;SGLang;TensorRTLLM;Triton
 type InferenceEngine string
 
 const (
@@ -83,6 +83,10 @@ const (
 	// https://github.com/NVIDIA/TensorRT-LLM
 	// Requires trtllm-serve OpenAI server (/v1/*); metrics are JSON /metrics.
 	TensorRTLLM InferenceEngine = "TensorRTLLM"
+	// https://github.com/triton-inference-server/server
+	// Requires Triton's OpenAI frontend (python/openai) exposing /v1/*; the
+	// router does not use Triton's native /v2 inference API.
+	Triton InferenceEngine = "Triton"
 )
 
 // WorkloadSelector is used to match the model serving instances.

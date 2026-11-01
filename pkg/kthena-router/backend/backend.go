@@ -25,6 +25,7 @@ import (
 
 	"github.com/volcano-sh/kthena/pkg/kthena-router/backend/sglang"
 	"github.com/volcano-sh/kthena/pkg/kthena-router/backend/tensorrtllm"
+	"github.com/volcano-sh/kthena/pkg/kthena-router/backend/triton"
 	"github.com/volcano-sh/kthena/pkg/kthena-router/backend/vllm"
 )
 
@@ -39,6 +40,7 @@ var engineRegistry = map[string]MetricsProvider{
 	"SGLang":      sglang.NewSglangEngine(),
 	"vLLM":        vllm.NewVllmEngine(),
 	"TensorRTLLM": tensorrtllm.NewTensorRTLLMEngine(),
+	"Triton":      triton.NewTritonEngine(),
 }
 
 func GetPodMetrics(engine string, pod *corev1.Pod, port uint32, previousHistogram map[string]*dto.Histogram) (map[string]float64, map[string]*dto.Histogram) {

@@ -74,7 +74,11 @@ const (
 	// defaultTensorRTLLMTokenizerPort is the upstream-default port for
 	// trtllm-serve OpenAI server (render endpoints share the same port).
 	defaultTensorRTLLMTokenizerPort = 8000
-	maxTokenizerPort                = 65535
+
+	// defaultTritonTokenizerPort is Triton's OpenAI frontend default port.
+	// Prefer TokenizerService when the frontend does not expose /tokenize.
+	defaultTritonTokenizerPort = 9000
+	maxTokenizerPort           = 65535
 
 	// kvCacheFieldFreshDuration matches the runtime mapping key expiry
 	kvCacheFieldFreshDuration = 24 * time.Hour
@@ -99,6 +103,8 @@ type KVCacheAwareArgs struct {
 	// TensorRTLLMTokenizerPort overrides the default TensorRT-LLM tokenizer
 	// port (8000, trtllm-serve render endpoints).
 	TensorRTLLMTokenizerPort int `yaml:"tensorrtllmTokenizerPort,omitempty"`
+	// TritonTokenizerPort overrides the default Triton OpenAI frontend port (9000).
+	TritonTokenizerPort int `yaml:"tritonTokenizerPort,omitempty"`
 	// IndexMode selects the coordination backend: "redis" (default) or "memory".
 	IndexMode string `yaml:"indexMode,omitempty"`
 	// RuntimePort is the port of the runtime sidecar the router streams KV
@@ -188,15 +194,17 @@ func NewKVCacheAware(store datastore.Store, pluginArg runtime.RawExtension) *KVC
 	vllmPort := normalizeTokenizerPort(tokenization.EngineVLLM, args.VLLMTokenizerPort, defaultVLLMTokenizerPort)
 	sglangPort := normalizeTokenizerPort(tokenization.EngineSGLang, args.SGLangTokenizerPort, defaultSGLangTokenizerPort)
 	trtllmPort := normalizeTokenizerPort(tokenization.EngineTensorRTLLM, args.TensorRTLLMTokenizerPort, defaultTensorRTLLMTokenizerPort)
+	tritonPort := normalizeTokenizerPort(tokenization.EngineTriton, args.TritonTokenizerPort, defaultTritonTokenizerPort)
 
-	klog.Infof("KVCacheAware: config indexMode=%s, blockSizeToHash=%d, maxBlocksToMatch=%d, vllmTokenizerPort=%d, sglangTokenizerPort=%d, tensorrtllmTokenizerPort=%d",
-		indexMode, blockSizeToHash, maxBlocksToMatch, vllmPort, sglangPort, trtllmPort)
+	klog.Infof("KVCacheAware: config indexMode=%s, blockSizeToHash=%d, maxBlocksToMatch=%d, vllmTokenizerPort=%d, sglangTokenizerPort=%d, tensorrtllmTokenizerPort=%d, tritonTokenizerPort=%d",
+		indexMode, blockSizeToHash, maxBlocksToMatch, vllmPort, sglangPort, trtllmPort, tritonPort)
 
 	managerConfig := tokenization.TokenizerManagerConfig{
 		EndpointPorts: map[string]int{
 			tokenization.EngineVLLM:        vllmPort,
 			tokenization.EngineSGLang:      sglangPort,
 			tokenization.EngineTensorRTLLM: trtllmPort,
+			tokenization.EngineTriton:      tritonPort,
 		},
 		Service: normalizeTokenizerServiceArgs(args.TokenizerService),
 	}

@@ -112,6 +112,7 @@ spec:
                 - vLLM
                 - SGLang
                 - TensorRTLLM
+                - Triton
                 type: string
               kvConnector:
                 description: KVConnector specifies the KV connector configuration
