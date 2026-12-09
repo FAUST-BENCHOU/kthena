@@ -1762,7 +1762,8 @@ func (r *Router) getKVConnector(modelServerName types.NamespacedName) (connector
 		return nil, fmt.Errorf("model server %s not found", modelServerName)
 	}
 
-	// Prefer explicit kvConnector; otherwise HTTP for vLLM/Triton, SGLang for SGLang.
+	// Prefer explicit kvConnector; otherwise infer: SGLang / TensorRT-LLM native,
+	// HTTP for vLLM / Triton OpenAI frontend.
 	connectorType := v1alpha1.ConnectorTypeHTTP
 	if modelServer.Spec.KVConnector != nil && modelServer.Spec.KVConnector.Type != "" {
 		connectorType = modelServer.Spec.KVConnector.Type

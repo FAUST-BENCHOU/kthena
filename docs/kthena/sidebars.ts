@@ -102,6 +102,7 @@ const sidebars: SidebarsConfig = {
           ],
         },
         'user-guide/runtime',
+        'user-guide/triton-openai',
         {
           type: 'category',
           label: 'Prefill Decode Disaggregation',

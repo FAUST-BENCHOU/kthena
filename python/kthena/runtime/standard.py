@@ -86,14 +86,15 @@ STANDARD_RULES: Dict[str, List[MetricOperator]] = {
         ),
     ],
     EngineType.TENSORRTLLM.value: [],
-    # Triton OpenAI frontend; prefer vllm:* series when the vLLM backend exposes them.
+    # Triton OpenAI frontend. When both nv_* and vllm:* waiting gauges exist,
+    # MetricAdapter prefers vllm:* so only one kthena:num_requests_waiting is emitted.
     EngineType.TRITON.value: [
         RenameMetric(
-            "nv_inference_pending_request_count",
+            "vllm:num_requests_waiting",
             StandardMetricNames.NUM_REQUESTS_WAITING,
         ),
         RenameMetric(
-            "vllm:num_requests_waiting",
+            "nv_inference_pending_request_count",
             StandardMetricNames.NUM_REQUESTS_WAITING,
         ),
         RenameMetric(

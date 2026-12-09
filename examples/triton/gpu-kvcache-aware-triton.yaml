@@ -1,3 +1,16 @@
+# Triton OpenAI frontend has no /tokenize. Enable tokenizerService for kvcache-aware:
+#   helm upgrade --install kthena charts/kthena -n kthena-system \
+#     --set networking.kthenaRouter.tokenizerService.enabled=true \
+#     --set networking.kthenaRouter.tokenizerService.mode=sidecar \
+#     --set networking.kthenaRouter.tokenizerService.models.tinyllama=TinyLlama/TinyLlama-1.1B-Chat-v1.0
+# Router pluginConfig example:
+#   - name: kvcache-aware
+#     args:
+#       blockSizeToHash: 16
+#       tokenizerService:
+#         enabled: true
+#         endpoint: http://127.0.0.1:8100
+#         fallbackToEngine: false
 apiVersion: workload.serving.volcano.sh/v1alpha1
 kind: ModelServing
 metadata:
@@ -106,3 +119,31 @@ spec:
                   medium: Memory
                   sizeLimit: 8Gi
         workerReplicas: 0
+---
+apiVersion: networking.serving.volcano.sh/v1alpha1
+kind: ModelServer
+metadata:
+  name: triton-tinyllama-kv
+  namespace: default
+spec:
+  inferenceEngine: Triton
+  model: tinyllama
+  workloadPort:
+    port: 9000
+  workloadSelector:
+    matchLabels:
+      modelserving.volcano.sh/name: triton-tinyllama-kv
+  trafficPolicy:
+    timeout: 120s
+---
+apiVersion: networking.serving.volcano.sh/v1alpha1
+kind: ModelRoute
+metadata:
+  name: triton-tinyllama-kv
+  namespace: default
+spec:
+  modelName: tinyllama
+  rules:
+    - name: default
+      targetModels:
+        - modelServerName: triton-tinyllama-kv

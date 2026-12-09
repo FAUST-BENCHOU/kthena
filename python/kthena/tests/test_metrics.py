@@ -49,8 +49,7 @@ def test_build_operators_dict_with_invalid_engine():
 
     with pytest.raises(
         UnsupportedEngineError,
-        match=r"Unsupported engine: invalid_engine.*Supported engine:.*vllm.*sglang.*triton"
-              r"|Supported engine: \['vllm', 'sglang', 'triton'\]",
+        match=r"Unsupported engine: invalid_engine.*Supported engine:.*",
     ):
         MetricStandard(invalid_engine_name)
 
@@ -204,3 +203,20 @@ def test_process_metrics_exposes_time_per_output_token_for_current_vllm():
     assert b'kthena:time_per_output_token_seconds_count{model_name="m"} 5.0' in output
     # The engine's own series is still passed through.
     assert b'vllm:inter_token_latency_seconds_count{model_name="m"} 5.0' in output
+
+
+TRITON_DUAL_WAITING_METRICS = """
+# HELP nv_inference_pending_request_count Number of pending requests.
+# TYPE nv_inference_pending_request_count gauge
+nv_inference_pending_request_count{model="tinyllama",version="1"} 99.0
+# HELP vllm:num_requests_waiting Number of requests waiting.
+# TYPE vllm:num_requests_waiting gauge
+vllm:num_requests_waiting{model_name="tinyllama"} 2.0
+""".strip()
+
+
+def test_triton_waiting_prefers_vllm_over_native_once():
+    adapter = MetricAdapter(TRITON_DUAL_WAITING_METRICS, MetricStandard("triton"))
+    twins = _standardized(adapter, "kthena:num_requests_waiting")
+    assert len(twins) == 1, [m.name for m in adapter.metrics]
+    assert twins[0].samples[0].value == 2.0

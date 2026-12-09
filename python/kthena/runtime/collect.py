@@ -32,9 +32,10 @@ class MetricAdapter(Collector):
     def _parse_and_process_metrics(self, origin_metric_text: str, standard: MetricStandard) -> List[Metric]:
         metrics = []
         # An engine can expose one measurement under two names: some vLLM
-        # versions have both the old and the new inter-token latency histogram.
-        # Each standard name is emitted once, from the first source family
-        # seen, because two families of one name are not valid exposition.
+        # versions have both the old and the new inter-token latency histogram,
+        # and Triton may expose both nv_* and vllm:* waiting gauges. Each
+        # standard name is emitted once. Prefer vllm:* sources when both map
+        # to the same Kthena name so exposition stays valid for consumers.
         standardized_names = set()
 
         if not origin_metric_text.strip():
@@ -42,9 +43,16 @@ class MetricAdapter(Collector):
             return metrics
 
         try:
-            for origin_metric in text_string_to_metric_families(origin_metric_text):
+            origin_families = list(text_string_to_metric_families(origin_metric_text))
+            for origin_metric in origin_families:
                 metrics.append(origin_metric)
 
+            # Process preferred sources first so collisions (e.g. Triton nv_* vs
+            # vllm:* waiting) emit a single standardized family.
+            for origin_metric in sorted(
+                origin_families,
+                key=lambda metric: (0 if metric.name.startswith("vllm:") else 1, metric.name),
+            ):
                 processed_metric = standard.process(origin_metric)
                 if processed_metric is None:
                     continue

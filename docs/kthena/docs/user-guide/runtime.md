@@ -9,6 +9,7 @@ Kthena Runtime is a lightweight sidecar service designed to standardize Promethe
 - Model downloading: supports downloading models from S3/OBS/PVC/HuggingFace to a local path.
 - KV cache event ingestion: publishes standardized token block hashes for the router's [`kvcache-aware`](kvcache-aware.md) score plugin.
   - vLLM / SGLang: subscribe to the engine ZMQ `kv-events` stream.
+  - Triton (`--engine triton`, OpenAI frontend + vLLM backend): reuse the vLLM ZMQ `kv-events` subscriber (`VLLM_ZMQ_ENDPOINT`).
   - TensorRT-LLM (`--engine tensorrtllm`): poll buffered `POST /kv_cache_events` (Dynamo-style idle backoff: default 5–20 ms, factor 1.5) and normalize into the same vLLM-compatible handlers.
   - Two sync modes (env `KV_EVENT_SYNC_MODE`):
     - `redis` (default): block hashes are written into Redis and queried by the router per request.
@@ -75,7 +76,7 @@ ModelBooster is deprecated in v1.1; use ModelServing, ModelServer, and ModelRout
 
 Startup arguments:
 
-- `-E, --engine` (required): engine name, supports `vllm`, `sglang`, `tensorrtllm`
+- `-E, --engine` (required): engine name, supports `vllm`, `sglang`, `triton`, `tensorrtllm`
 - `-H, --host` (default `0.0.0.0`): listen address for Runtime
 - `-P, --port` (default `9000`): listen port for Runtime
 - `-B, --engine-base-url` (default `http://localhost:8000`): engine base URL
