@@ -6,7 +6,7 @@
   "kv_events_config": {
     "enable_kv_cache_events": true,
     "publisher": "zmq",
-    "endpoint": "tcp://127.0.0.1:5557",
+    "endpoint": "tcp://*:5557",
     "topic": "kv-events"
   }
 }

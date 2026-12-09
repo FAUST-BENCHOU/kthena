@@ -9,7 +9,7 @@ Use [Triton Inference Server](https://github.com/triton-inference-server/server)
 | Aggregated serve | OpenAI `/v1/chat/completions` via `ModelServer` / `ModelRoute` |
 | Metrics | Triton `/metrics`; enable `REPORT_CUSTOM_METRICS` in `config.pbtxt` for vLLM latency / token series |
 | kvcache-aware | Runtime `--engine triton` reuses the vLLM ZMQ KV subscriber; tokenizer must use [`tokenizerService`](./tokenizer-service.md) (frontend has no `/tokenize`) |
-| Prefill / Decode | Not covered yet for a real KV handoff through Triton; do not deploy a PD-only example until an engine-side connector is validated |
+| Prefill / Decode | **Not supported.** Triton's OpenAI frontend has no official PD/NIXL path (no `kv_transfer_params`). Use vLLM or TensorRT-LLM for disaggregated serving instead. |
 
 ## Examples
 
@@ -61,4 +61,10 @@ python -m kthena.runtime.app \
   --model tinyllama
 ```
 
-Set `VLLM_ZMQ_ENDPOINT` (default `tcp://127.0.0.1:5557`) to match `kv_events_config.endpoint` in the model repository.
+Publisher `kv_events_config.endpoint` must BIND with a wildcard (e.g. `tcp://*:5557`). Runtime `VLLM_ZMQ_ENDPOINT` (default `tcp://127.0.0.1:5557`) CONNECTs to that port.
+
+### NGC vLLM backend caveats (kvcache-aware)
+
+- **ZMQ publisher**: Triton's backend does `AsyncEngineArgs(**model.json)`. Nested `kv_events_config` stays a plain `dict`, so the ZMQ publisher never starts unless you coerce it to `vllm.config.KVEventsConfig` (patch `/opt/tritonserver/backends/vllm/model.py` or bind a patched copy) and set `VLLM_USE_V1=1`.
+- **Tokenizer**: `tokenizerService` must tokenize like the embedded vLLM (same tokenizer build as the engine image; chat template → `rstrip("\n")` → `encode(..., add_special_tokens=True)`). Host `transformers` alone can diverge and break block-hash hits.
+- **Runtime `--pod`**: Must equal the router's cache-owner id (`{podName}.{namespace}`). In file-mode that is `{modelServerName}:{endpointName}.{namespace}`.
